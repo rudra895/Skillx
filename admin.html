@@ -184,6 +184,45 @@
             font-size: 0.9rem;
         }
 
+        /* Profile Edit Button */
+        .edit-profile-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .edit-profile-btn:hover {
+            background: white;
+            transform: scale(1.1);
+        }
+
+        /* Profile View/Edit Mode */
+        .profile-edit-form {
+            display: none;
+        }
+
+        .profile-view-mode .profile-edit-form {
+            display: none;
+        }
+
+        .profile-edit-mode .profile-view-content {
+            display: none;
+        }
+
+        .profile-edit-mode .profile-edit-form {
+            display: block;
+        }
+
         /* Notification Popup */
         .notification-popup {
             position: fixed;
@@ -212,16 +251,9 @@
             color: white;
         }
 
-        /* Admin Actions */
-        .admin-actions {
-            display: flex;
-            gap: 10px;
-            margin-top: 10px;
-        }
-
-        .admin-actions .btn {
-            font-size: 0.8rem;
-            padding: 5px 10px;
+        /* Job Application Modal */
+        .job-application-modal .modal-content {
+            border-radius: 15px;
         }
 
         /* File Upload Styles */
@@ -347,6 +379,31 @@
             transform: translateY(-2px);
         }
 
+        /* Job Delete Button for Recruiters */
+        .job-delete-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--danger-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            font-size: 12px;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .job-card:hover .job-delete-btn {
+            opacity: 1;
+        }
+
+        .job-card {
+            position: relative;
+        }
+
         /* Suspension Modal */
         .modal-content {
             border-radius: 15px;
@@ -455,7 +512,7 @@
                 <form onsubmit="handleLogin(event)">
                     <div class="mb-3">
                         <label for="loginEmail" class="form-label">Email</label>
-                        <input type="email" class="form-control" id="loginEmail" required>
+                        <input type="email" class="form-control" id="loginEmail" required onchange="updateLoginRoles()">
                     </div>
                     <div class="mb-3">
                         <label for="loginPassword" class="form-label">Password</label>
@@ -467,7 +524,6 @@
                             <option value="">Select Role</option>
                             <option value="jobseeker">Job Seeker</option>
                             <option value="recruiter">Recruiter</option>
-                            <option value="admin">Admin</option>
                         </select>
                     </div>
                     <button type="submit" class="btn btn-primary w-100">Login</button>
@@ -692,8 +748,11 @@
 
                 <!-- Profile Section -->
                 <div id="profileSection" class="section-content" style="display: none;">
-                    <div class="card">
+                    <div class="card profile-view-mode">
                         <div class="profile-header">
+                            <button class="edit-profile-btn" onclick="toggleProfileEdit()">
+                                <i class="fas fa-pencil-alt"></i>
+                            </button>
                             <div class="profile-photo-container">
                                 <div class="profile-photo" id="profilePhoto">
                                     <i class="fas fa-user"></i>
@@ -705,115 +764,143 @@
                             </div>
                         </div>
                         <div class="card-body">
-                            <div class="profile-info">
-                                <h2 class="profile-name" id="profileName">Your Name</h2>
-                                <p class="profile-title" id="profileTitle">Your Professional Title</p>
-                                <div class="profile-bio">
-                                    <p id="profileBio">Write something about yourself...</p>
+                            <!-- Profile View Mode -->
+                            <div class="profile-view-content">
+                                <div class="profile-info">
+                                    <h2 class="profile-name" id="profileName">Your Name</h2>
+                                    <p class="profile-title" id="profileTitle">Your Professional Title</p>
+                                    <div class="profile-bio">
+                                        <p id="profileBio">Write something about yourself...</p>
+                                    </div>
+                                    <div class="profile-stats">
+                                        <div class="profile-stat">
+                                            <div class="profile-stat-number" id="profileConnections">0</div>
+                                            <div class="profile-stat-label">Connections</div>
+                                        </div>
+                                        <div class="profile-stat">
+                                            <div class="profile-stat-number" id="profileViews">0</div>
+                                            <div class="profile-stat-label">Profile Views</div>
+                                        </div>
+                                        <div class="profile-stat">
+                                            <div class="profile-stat-number" id="profilePosts">0</div>
+                                            <div class="profile-stat-label">Posts</div>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="profile-stats">
-                                    <div class="profile-stat">
-                                        <div class="profile-stat-number" id="profileConnections">0</div>
-                                        <div class="profile-stat-label">Connections</div>
+
+                                <!-- Company Info View (Recruiter Only) -->
+                                <div class="recruiter-only mt-4">
+                                    <h5>Company Information</h5>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <p><strong>Company:</strong> <span id="displayCompanyName">-</span></p>
+                                            <p><strong>Location:</strong> <span id="displayCompanyLocation">-</span></p>
+                                            <p><strong>Industry:</strong> <span id="displayCompanyIndustry">-</span></p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <p><strong>Size:</strong> <span id="displayCompanySize">-</span></p>
+                                            <p><strong>Website:</strong> <a href="#" id="displayCompanyWebsite" target="_blank">-</a></p>
+                                            <p><strong>GST:</strong> <span id="displayCompanyGST">-</span></p>
+                                        </div>
                                     </div>
-                                    <div class="profile-stat">
-                                        <div class="profile-stat-number" id="profileViews">0</div>
-                                        <div class="profile-stat-label">Profile Views</div>
-                                    </div>
-                                    <div class="profile-stat">
-                                        <div class="profile-stat-number" id="profilePosts">0</div>
-                                        <div class="profile-stat-label">Posts</div>
-                                    </div>
+                                    <p><strong>Description:</strong></p>
+                                    <p id="displayCompanyDescription">-</p>
                                 </div>
                             </div>
 
-                            <h5>Personal Information</h5>
-                            <form onsubmit="updateProfile(event)">
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label for="profileFullName" class="form-label">Full Name</label>
-                                        <input type="text" class="form-control" id="profileFullName" required>
+                            <!-- Profile Edit Form -->
+                            <div class="profile-edit-form">
+                                <h5>Personal Information</h5>
+                                <form onsubmit="updateProfile(event)">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="profileFullName" class="form-label">Full Name</label>
+                                            <input type="text" class="form-control" id="profileFullName" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="profileEmail" class="form-label">Email</label>
+                                            <input type="email" class="form-control" id="profileEmail" required>
+                                        </div>
                                     </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label for="profileEmail" class="form-label">Email</label>
-                                        <input type="email" class="form-control" id="profileEmail" required>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="profilePhone" class="form-label">Phone</label>
+                                            <input type="tel" class="form-control" id="profilePhone">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="profileLocation" class="form-label">Location</label>
+                                            <input type="text" class="form-control" id="profileLocation">
+                                        </div>
                                     </div>
-                                </div>
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label for="profilePhone" class="form-label">Phone</label>
-                                        <input type="tel" class="form-control" id="profilePhone">
+                                    <div class="mb-3">
+                                        <label for="profileProfessionalTitle" class="form-label">Professional Title</label>
+                                        <input type="text" class="form-control" id="profileProfessionalTitle" placeholder="e.g. Software Developer, Marketing Manager">
                                     </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label for="profileLocation" class="form-label">Location</label>
-                                        <input type="text" class="form-control" id="profileLocation">
+                                    <div class="mb-3">
+                                        <label for="profileBioText" class="form-label">Bio</label>
+                                        <textarea class="form-control" id="profileBioText" rows="4" placeholder="Tell us about yourself, your experience, and your goals..."></textarea>
                                     </div>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="profileProfessionalTitle" class="form-label">Professional Title</label>
-                                    <input type="text" class="form-control" id="profileProfessionalTitle" placeholder="e.g. Software Developer, Marketing Manager">
-                                </div>
-                                <div class="mb-3">
-                                    <label for="profileBioText" class="form-label">Bio</label>
-                                    <textarea class="form-control" id="profileBioText" rows="4" placeholder="Tell us about yourself, your experience, and your goals..."></textarea>
-                                </div>
-                                
-                                <!-- Enhanced Profile Section for Recruiters -->
-                                <div class="row recruiter-only">
-                                    <div class="col-12">
-                                        <h5 class="mt-4">Company Information</h5>
+                                    
+                                    <!-- Enhanced Profile Section for Recruiters -->
+                                    <div class="row recruiter-only">
+                                        <div class="col-12">
+                                            <h5 class="mt-4">Company Information</h5>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="profileCompanyName" class="form-label">Company Name</label>
+                                            <input type="text" class="form-control" id="profileCompanyName">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="profileWebsite" class="form-label">Website</label>
+                                            <input type="url" class="form-control" id="profileWebsite">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="profileCompanyLocation" class="form-label">Company Location</label>
+                                            <input type="text" class="form-control" id="profileCompanyLocation">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="profileCompanyGST" class="form-label">GST Number</label>
+                                            <input type="text" class="form-control" id="profileCompanyGST">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="profileCompanySize" class="form-label">Company Size</label>
+                                            <select class="form-control" id="profileCompanySize">
+                                                <option value="">Select Size</option>
+                                                <option value="1-10">1-10 employees</option>
+                                                <option value="11-50">11-50 employees</option>
+                                                <option value="51-200">51-200 employees</option>
+                                                <option value="201-1000">201-1000 employees</option>
+                                                <option value="1000+">1000+ employees</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="profileCompanyIndustry" class="form-label">Industry</label>
+                                            <select class="form-control" id="profileCompanyIndustry">
+                                                <option value="">Select Industry</option>
+                                                <option value="Technology">Technology</option>
+                                                <option value="Healthcare">Healthcare</option>
+                                                <option value="Finance">Finance & Banking</option>
+                                                <option value="Manufacturing">Manufacturing</option>
+                                                <option value="Retail">Retail & E-commerce</option>
+                                                <option value="Education">Education</option>
+                                                <option value="Real Estate">Real Estate</option>
+                                                <option value="Media">Media & Entertainment</option>
+                                                <option value="Consulting">Consulting</option>
+                                                <option value="Other">Other</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-12 mb-3">
+                                            <label for="profileCompanyDescription" class="form-label">Company Description</label>
+                                            <textarea class="form-control" id="profileCompanyDescription" rows="3"></textarea>
+                                        </div>
                                     </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label for="profileCompanyName" class="form-label">Company Name</label>
-                                        <input type="text" class="form-control" id="profileCompanyName">
+                                    
+                                    <div class="d-flex gap-2">
+                                        <button type="submit" class="btn btn-primary">Update Profile</button>
+                                        <button type="button" class="btn btn-secondary" onclick="toggleProfileEdit()">Cancel</button>
                                     </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label for="profileWebsite" class="form-label">Website</label>
-                                        <input type="url" class="form-control" id="profileWebsite">
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label for="profileCompanyLocation" class="form-label">Company Location</label>
-                                        <input type="text" class="form-control" id="profileCompanyLocation">
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label for="profileCompanyGST" class="form-label">GST Number</label>
-                                        <input type="text" class="form-control" id="profileCompanyGST">
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label for="profileCompanySize" class="form-label">Company Size</label>
-                                        <select class="form-control" id="profileCompanySize">
-                                            <option value="">Select Size</option>
-                                            <option value="1-10">1-10 employees</option>
-                                            <option value="11-50">11-50 employees</option>
-                                            <option value="51-200">51-200 employees</option>
-                                            <option value="201-1000">201-1000 employees</option>
-                                            <option value="1000+">1000+ employees</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label for="profileCompanyIndustry" class="form-label">Industry</label>
-                                        <select class="form-control" id="profileCompanyIndustry">
-                                            <option value="">Select Industry</option>
-                                            <option value="Technology">Technology</option>
-                                            <option value="Healthcare">Healthcare</option>
-                                            <option value="Finance">Finance & Banking</option>
-                                            <option value="Manufacturing">Manufacturing</option>
-                                            <option value="Retail">Retail & E-commerce</option>
-                                            <option value="Education">Education</option>
-                                            <option value="Real Estate">Real Estate</option>
-                                            <option value="Media">Media & Entertainment</option>
-                                            <option value="Consulting">Consulting</option>
-                                            <option value="Other">Other</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-12 mb-3">
-                                        <label for="profileCompanyDescription" class="form-label">Company Description</label>
-                                        <textarea class="form-control" id="profileCompanyDescription" rows="3"></textarea>
-                                    </div>
-                                </div>
-                                
-                                <button type="submit" class="btn btn-primary">Update Profile</button>
-                            </form>
+                                </form>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1022,6 +1109,83 @@
         </div>
     </div>
 
+    <!-- Job Application Modal -->
+    <div class="modal fade job-application-modal" id="jobApplicationModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Apply for Job</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="jobApplicationDetails" class="mb-4">
+                        <!-- Job details will be populated here -->
+                    </div>
+                    <form id="jobApplicationForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="applicantName" class="form-label">Full Name</label>
+                                <input type="text" class="form-control" id="applicantName" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="applicantEmail" class="form-label">Email</label>
+                                <input type="email" class="form-control" id="applicantEmail" required>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="applicantPhone" class="form-label">Phone</label>
+                                <input type="tel" class="form-control" id="applicantPhone" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="applicantExperience" class="form-label">Years of Experience</label>
+                                <select class="form-control" id="applicantExperience" required>
+                                    <option value="">Select Experience</option>
+                                    <option value="0-1">0-1 years</option>
+                                    <option value="1-3">1-3 years</option>
+                                    <option value="3-5">3-5 years</option>
+                                    <option value="5-10">5-10 years</option>
+                                    <option value="10+">10+ years</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="applicantSkills" class="form-label">Key Skills</label>
+                            <textarea class="form-control" id="applicantSkills" rows="3" placeholder="List your key skills separated by commas" required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="coverLetter" class="form-label">Cover Letter</label>
+                            <textarea class="form-control" id="coverLetter" rows="4" placeholder="Why are you interested in this position?" required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="resumeUpload" class="form-label">Resume Upload</label>
+                            <div class="file-upload-container">
+                                <input type="file" class="file-upload-input" id="resumeUpload" accept=".pdf,.doc,.docx">
+                                <label for="resumeUpload" class="file-upload-label">
+                                    <i class="fas fa-file-upload"></i> Choose Resume File
+                                    <small class="d-block text-muted">PDF, DOC, DOCX up to 5MB</small>
+                                </label>
+                                <div id="resumePreview" class="file-upload-preview"></div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="expectedSalary" class="form-label">Expected Salary</label>
+                            <input type="text" class="form-control" id="expectedSalary" placeholder="e.g. $60,000 - $80,000">
+                        </div>
+                        <div class="mb-3">
+                            <label for="availabilityDate" class="form-label">Available From</label>
+                            <input type="date" class="form-control" id="availabilityDate">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="submitJobApplication()">Submit Application</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Suspension Modal -->
     <div class="modal fade" id="suspensionModal" tabindex="-1">
         <div class="modal-dialog">
@@ -1062,6 +1226,7 @@
         let allApplications = [];
         let allMessages = [];
         let suspendingRecruiter = null;
+        let currentApplicationJobId = null;
 
         // Load data on page start
         document.addEventListener('DOMContentLoaded', function() {
@@ -1105,7 +1270,6 @@
         }
 
         function updateDataStatus() {
-            // Hide the data status as requested
             document.getElementById('dataStatus').style.display = 'none';
         }
 
@@ -1150,6 +1314,7 @@
         function showLogin() {
             hideAllForms();
             document.getElementById('loginForm').style.display = 'block';
+            updateLoginRoles(); // Initialize role options
         }
 
         function showRegister() {
@@ -1189,6 +1354,24 @@
             }
         }
 
+        // ENHANCEMENT: Dynamic role options based on email
+        function updateLoginRoles() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const roleSelect = document.getElementById('loginRole');
+            
+            // Reset options
+            roleSelect.innerHTML = `
+                <option value="">Select Role</option>
+                <option value="jobseeker">Job Seeker</option>
+                <option value="recruiter">Recruiter</option>
+            `;
+            
+            // Add admin option only for admin email
+            if (email === 'admin@skillx.com') {
+                roleSelect.innerHTML += '<option value="admin">Admin</option>';
+            }
+        }
+
         // FIXED: Enhanced role-based visibility
         function applyRoleBasedVisibility() {
             // Remove all role classes first
@@ -1210,6 +1393,22 @@
                     this.classList.add('active');
                 });
             });
+        }
+
+        // ENHANCEMENT: Profile Edit Toggle
+        function toggleProfileEdit() {
+            const profileSection = document.querySelector('#profileSection .card');
+            const isEditing = profileSection.classList.contains('profile-edit-mode');
+            
+            if (isEditing) {
+                // Switch to view mode
+                profileSection.classList.remove('profile-edit-mode');
+                profileSection.classList.add('profile-view-mode');
+            } else {
+                // Switch to edit mode
+                profileSection.classList.remove('profile-view-mode');
+                profileSection.classList.add('profile-edit-mode');
+            }
         }
 
         // Authentication - FIXED
@@ -1526,7 +1725,7 @@
             const cardsContainer = document.getElementById('dashboardCards');
             let cards = '';
 
-            if (currentUserRole === 'admin') {
+                        if (currentUserRole === 'admin') {
                 cards = `
                     <div class="col-md-4 mb-3">
                         <a href="#" class="dashboard-card" onclick="showSection('adminPanel')">
@@ -1548,9 +1747,9 @@
                     </div>
                 `;
             } else if (currentUserRole === 'recruiter') {
-                const myJobs = allJobs.filter(job => job.recruiterId === currentUser.id).length;
+                const myJobs = allJobs.filter(job => job.recruiterId === currentUser.id && job.status !== 'deleted').length;
                 const totalApplications = allApplications.filter(app => 
-                    allJobs.find(job => job.id === app.jobId && job.recruiterId === currentUser.id)
+                    allJobs.find(job => job.id === app.jobId && job.recruiterId === currentUser.id && job.status !== 'deleted')
                 ).length;
                 
                 cards = `
@@ -1612,13 +1811,13 @@
             updateStats();
         }
 
-        // Profile Management
+        // Profile Management - ENHANCED
         function loadProfile() {
             if (!currentUser) return;
 
             // Update profile display
-            document.getElementById('profileName').textContent = currentUser.name;
-            document.getElementById('profileTitle').textContent = currentUser.professionalTitle || 'Professional Title';
+            document.getElementById('profileName').textContent = currentUser.name || 'Your Name';
+            document.getElementById('profileTitle').textContent = currentUser.professionalTitle || 'Your Professional Title';
             document.getElementById('profileBio').textContent = currentUser.bio || 'Write something about yourself...';
             
             // Update profile form
@@ -1630,6 +1829,7 @@
             document.getElementById('profileBioText').value = currentUser.bio || '';
 
             if (currentUserRole === 'recruiter') {
+                // Update form fields
                 document.getElementById('profileCompanyName').value = currentUser.companyName || '';
                 document.getElementById('profileWebsite').value = currentUser.companyWebsite || '';
                 document.getElementById('profileCompanyLocation').value = currentUser.companyLocation || '';
@@ -1637,6 +1837,23 @@
                 document.getElementById('profileCompanySize').value = currentUser.companySize || '';
                 document.getElementById('profileCompanyIndustry').value = currentUser.companyIndustry || '';
                 document.getElementById('profileCompanyDescription').value = currentUser.companyDescription || '';
+
+                // Update display elements
+                document.getElementById('displayCompanyName').textContent = currentUser.companyName || '-';
+                document.getElementById('displayCompanyLocation').textContent = currentUser.companyLocation || '-';
+                document.getElementById('displayCompanyIndustry').textContent = currentUser.companyIndustry || '-';
+                document.getElementById('displayCompanySize').textContent = currentUser.companySize || '-';
+                document.getElementById('displayCompanyGST').textContent = currentUser.companyGST || '-';
+                document.getElementById('displayCompanyDescription').textContent = currentUser.companyDescription || '-';
+                
+                const websiteLink = document.getElementById('displayCompanyWebsite');
+                if (currentUser.companyWebsite) {
+                    websiteLink.href = currentUser.companyWebsite;
+                    websiteLink.textContent = currentUser.companyWebsite;
+                } else {
+                    websiteLink.textContent = '-';
+                    websiteLink.href = '#';
+                }
             }
 
             // Load profile photo
@@ -1680,6 +1897,7 @@
             }
 
             loadProfile();
+            toggleProfileEdit(); // Switch back to view mode
             showNotification('Profile updated successfully!', 'success');
         }
 
@@ -1723,12 +1941,12 @@
             if (currentUserRole === 'admin') {
                 document.getElementById('totalUsers').textContent = allUsers.length;
                 document.getElementById('activeRecruiters').textContent = allUsers.filter(u => u.role === 'recruiter' && u.status === 'active').length;
-                document.getElementById('totalJobs').textContent = allJobs.length;
+                document.getElementById('totalJobs').textContent = allJobs.filter(job => job.status !== 'deleted').length;
                 document.getElementById('totalApplications').textContent = allApplications.length;
             }
         }
 
-        // Job Management
+        // ENHANCEMENT: Job Management with Recruiter Delete Function
         function loadJobs() {
             const jobsList = document.getElementById('jobsList');
             const activeJobs = allJobs.filter(job => job.status !== 'deleted');
@@ -1744,6 +1962,11 @@
                 
                 return `
                     <div class="job-card">
+                        ${currentUserRole === 'recruiter' && job.recruiterId === currentUser.id ? 
+                            `<button class="job-delete-btn" onclick="deleteRecruiterJob(${job.id})" title="Delete Job">
+                                <i class="fas fa-trash"></i>
+                            </button>` : ''
+                        }
                         <h5>${job.title}</h5>
                         <p class="text-muted">${recruiterName} • ${job.location}</p>
                         <p class="mb-2">${job.description.substring(0, 150)}...</p>
@@ -1751,12 +1974,36 @@
                             <span class="badge bg-primary">${job.type}</span>
                             <div>
                                 <span class="text-success fw-bold">${job.salary || 'Salary not specified'}</span>
-                                ${currentUserRole === 'jobseeker' ? `<button class="btn btn-outline-primary btn-sm ms-2" onclick="applyToJob(${job.id})">Apply Now</button>` : ''}
+                                ${currentUserRole === 'jobseeker' ? 
+                                    `<button class="btn btn-outline-primary btn-sm ms-2" onclick="openJobApplicationForm(${job.id})">Apply Now</button>` : ''
+                                }
                             </div>
                         </div>
                     </div>
                 `;
             }).join('');
+        }
+
+        // ENHANCEMENT: Recruiter Job Deletion
+        function deleteRecruiterJob(jobId) {
+            if (confirm('Are you sure you want to delete this job posting? This action cannot be undone.')) {
+                const job = allJobs.find(j => j.id === jobId);
+                if (job && job.recruiterId === currentUser.id) {
+                    job.status = 'deleted';
+                    
+                    // Remove related applications
+                    allApplications = allApplications.filter(app => app.jobId !== jobId);
+                    
+                    saveData();
+                    showNotification('Job posting deleted successfully', 'success');
+                    loadJobs();
+                    
+                    // Refresh applications view if on that section
+                    if (document.getElementById('applications').style.display === 'block') {
+                        viewApplications();
+                    }
+                }
+            }
         }
 
         function searchJobs() {
@@ -1782,6 +2029,11 @@
                 
                 return `
                     <div class="job-card">
+                        ${currentUserRole === 'recruiter' && job.recruiterId === currentUser.id ? 
+                            `<button class="job-delete-btn" onclick="deleteRecruiterJob(${job.id})" title="Delete Job">
+                                <i class="fas fa-trash"></i>
+                            </button>` : ''
+                        }
                         <h5>${job.title}</h5>
                         <p class="text-muted">${recruiterName} • ${job.location}</p>
                         <p class="mb-2">${job.description.substring(0, 150)}...</p>
@@ -1789,12 +2041,122 @@
                             <span class="badge bg-primary">${job.type}</span>
                             <div>
                                 <span class="text-success fw-bold">${job.salary || 'Salary not specified'}</span>
-                                ${currentUserRole === 'jobseeker' ? `<button class="btn btn-outline-primary btn-sm ms-2" onclick="applyToJob(${job.id})">Apply Now</button>` : ''}
+                                ${currentUserRole === 'jobseeker' ? 
+                                    `<button class="btn btn-outline-primary btn-sm ms-2" onclick="openJobApplicationForm(${job.id})">Apply Now</button>` : ''
+                                }
                             </div>
                         </div>
                     </div>
                 `;
             }).join('');
+        }
+
+        // ENHANCEMENT: Job Application Form Modal
+        function openJobApplicationForm(jobId) {
+            const job = allJobs.find(j => j.id === jobId);
+            if (!job) {
+                showNotification('Job not found', 'error');
+                return;
+            }
+
+            // Check if already applied
+            const existingApplication = allApplications.find(app => 
+                app.jobId === jobId && app.jobseekerId === currentUser.id
+            );
+
+            if (existingApplication) {
+                showNotification('You have already applied for this job', 'error');
+                return;
+            }
+
+            currentApplicationJobId = jobId;
+            
+            // Populate job details
+            const recruiter = allUsers.find(u => u.id === job.recruiterId);
+            const companyName = recruiter ? recruiter.companyName || recruiter.name : 'Unknown Company';
+            
+            document.getElementById('jobApplicationDetails').innerHTML = `
+                <div class="border rounded p-3 bg-light">
+                    <h6>${job.title}</h6>
+                    <p class="text-muted mb-1">${companyName} • ${job.location}</p>
+                    <p class="mb-1"><strong>Type:</strong> ${job.type}</p>
+                    <p class="mb-0"><strong>Salary:</strong> ${job.salary || 'Not specified'}</p>
+                </div>
+            `;
+
+            // Pre-fill user data
+            document.getElementById('applicantName').value = currentUser.name || '';
+            document.getElementById('applicantEmail').value = currentUser.email || '';
+
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('jobApplicationModal'));
+            modal.show();
+        }
+
+        function submitJobApplication() {
+            if (!currentApplicationJobId) {
+                showNotification('Invalid application', 'error');
+                return;
+            }
+
+            // Validate required fields
+            const requiredFields = ['applicantName', 'applicantEmail', 'applicantPhone', 'applicantExperience', 'applicantSkills', 'coverLetter'];
+            for (let fieldId of requiredFields) {
+                const field = document.getElementById(fieldId);
+                if (!field.value.trim()) {
+                    showNotification(`Please fill in ${fieldId.replace('applicant', '').replace(/([A-Z])/g, ' $1').toLowerCase()}`, 'error');
+                    return;
+                }
+            }
+
+            const newApplication = {
+                id: Date.now(),
+                jobId: currentApplicationJobId,
+                jobseekerId: currentUser.id,
+                appliedDate: new Date().toISOString(),
+                status: 'pending',
+                applicantData: {
+                    name: document.getElementById('applicantName').value,
+                    email: document.getElementById('applicantEmail').value,
+                    phone: document.getElementById('applicantPhone').value,
+                    experience: document.getElementById('applicantExperience').value,
+                    skills: document.getElementById('applicantSkills').value,
+                    coverLetter: document.getElementById('coverLetter').value,
+                    expectedSalary: document.getElementById('expectedSalary').value,
+                    availabilityDate: document.getElementById('availabilityDate').value
+                }
+            };
+
+            // Handle resume upload if provided
+            const resumeFile = document.getElementById('resumeUpload').files[0];
+            if (resumeFile) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    newApplication.applicantData.resume = e.target.result;
+                    newApplication.applicantData.resumeName = resumeFile.name;
+                    saveApplicationAndClose(newApplication);
+                };
+                reader.readAsDataURL(resumeFile);
+            } else {
+                saveApplicationAndClose(newApplication);
+            }
+        }
+
+        function saveApplicationAndClose(application) {
+            allApplications.push(application);
+            saveData();
+
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('jobApplicationModal'));
+            modal.hide();
+
+            // Clear form
+            document.getElementById('jobApplicationForm').reset();
+            document.getElementById('resumePreview').innerHTML = '';
+            currentApplicationJobId = null;
+
+            showNotification('Application submitted successfully!', 'success');
+            loadJobs(); // Refresh jobs to update button state
         }
 
         function postJob(event) {
@@ -1821,32 +2183,6 @@
             showSection('applications');
         }
 
-        function applyToJob(jobId) {
-            const existingApplication = allApplications.find(app => 
-                app.jobId === jobId && app.jobseekerId === currentUser.id
-            );
-
-            if (existingApplication) {
-                showNotification('You have already applied for this job', 'error');
-                return;
-            }
-
-            const newApplication = {
-                id: Date.now(),
-                jobId: jobId,
-                jobseekerId: currentUser.id,
-                appliedDate: new Date().toISOString(),
-                status: 'pending',
-                resume: currentUser.resume || 'No resume uploaded'
-            };
-
-            allApplications.push(newApplication);
-            saveData();
-
-            showNotification('Application submitted successfully!', 'success');
-            loadJobs();
-        }
-
         function viewApplications() {
             const applicationsList = document.getElementById('applicationsList');
             let applications = [];
@@ -1856,7 +2192,7 @@
                 applications = allApplications.filter(app => app.jobseekerId === currentUser.id);
                 title = 'My Applications';
             } else if (currentUserRole === 'recruiter') {
-                const myJobIds = allJobs.filter(job => job.recruiterId === currentUser.id).map(job => job.id);
+                const myJobIds = allJobs.filter(job => job.recruiterId === currentUser.id && job.status !== 'deleted').map(job => job.id);
                 applications = allApplications.filter(app => myJobIds.includes(app.jobId));
                 title = 'Applications for My Jobs';
             }
@@ -1888,7 +2224,8 @@
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h6 class="mb-0">${group.job.title}</h6>
                             <div>
-                                <button class="btn btn-sm btn-danger" onclick="deleteJob(${group.job.id})">
+                                <small class="text-muted">${group.applications.length} application(s)</small>
+                                <button class="btn btn-sm btn-danger ms-2" onclick="deleteRecruiterJob(${group.job.id})">
                                     <i class="fas fa-trash"></i> Delete Job
                                 </button>
                             </div>
@@ -1896,17 +2233,27 @@
                         <div class="card-body">
                             ${group.applications.map(app => {
                                 const applicant = allUsers.find(u => u.id === app.jobseekerId);
+                                const applicantName = app.applicantData ? app.applicantData.name : (applicant ? applicant.name : 'Unknown');
+                                
                                 return `
                                     <div class="d-flex justify-content-between align-items-center p-2 border rounded mb-2">
-                                        <div>
-                                            <strong>${applicant ? applicant.name : 'Unknown'}</strong>
+                                        <div class="flex-grow-1">
+                                            <strong>${applicantName}</strong>
+                                            ${app.applicantData ? `
+                                                <div class="small text-muted">
+                                                    <span>Experience: ${app.applicantData.experience}</span> • 
+                                                    <span>Phone: ${app.applicantData.phone}</span>
+                                                    ${app.applicantData.expectedSalary ? ` • Expected: ${app.applicantData.expectedSalary}` : ''}
+                                                </div>
+                                                <div class="small">${app.applicantData.skills}</div>
+                                            ` : ''}
                                             <small class="text-muted d-block">Applied: ${new Date(app.appliedDate).toLocaleDateString()}</small>
                                         </div>
-                                        <div>
-                                            <span class="badge bg-${app.status === 'pending' ? 'warning' : app.status === 'approved' ? 'success' : 'danger'}">${app.status}</span>
+                                        <div class="text-end">
+                                            <span class="badge bg-${app.status === 'pending' ? 'warning' : app.status === 'approved' ? 'success' : 'danger'} d-block mb-2">${app.status}</span>
                                             ${app.status === 'pending' ? `
-                                                <button class="btn btn-sm btn-outline-success ms-2" onclick="updateApplicationStatus(${app.id}, 'approved')">Approve</button>
-                                                <button class="btn btn-sm btn-outline-danger ms-1" onclick="updateApplicationStatus(${app.id}, 'rejected')">Reject</button>
+                                                <button class="btn btn-sm btn-outline-success me-1" onclick="updateApplicationStatus(${app.id}, 'approved')">Approve</button>
+                                                <button class="btn btn-sm btn-outline-danger" onclick="updateApplicationStatus(${app.id}, 'rejected')">Reject</button>
                                             ` : ''}
                                         </div>
                                     </div>
@@ -1926,6 +2273,8 @@
                                 <h6 class="mb-1">${job ? job.title : 'Job not found'}</h6>
                                 <small class="text-muted">${recruiter ? (recruiter.companyName || recruiter.name) : 'Unknown Company'}</small>
                                 <small class="text-muted d-block">Applied: ${new Date(app.appliedDate).toLocaleDateString()}</small>
+                                ${app.applicantData && app.applicantData.expectedSalary ? 
+                                    `<small class="text-info d-block">Expected: ${app.applicantData.expectedSalary}</small>` : ''}
                             </div>
                             <span class="badge bg-${app.status === 'pending' ? 'warning' : app.status === 'approved' ? 'success' : 'danger'}">${app.status}</span>
                         </div>
@@ -1934,18 +2283,6 @@
             }
 
             applicationsList.innerHTML = content;
-        }
-
-        function deleteJob(jobId) {
-            if (confirm('Are you sure you want to delete this job posting?')) {
-                const job = allJobs.find(j => j.id === jobId);
-                if (job) {
-                    job.status = 'deleted';
-                    saveData();
-                    showNotification('Job deleted successfully', 'success');
-                    viewApplications();
-                }
-            }
         }
 
         function updateApplicationStatus(applicationId, status) {
@@ -1983,13 +2320,14 @@
 
         function loadAdminJobs() {
             const adminJobsList = document.getElementById('adminJobsList');
+            const activeJobs = allJobs.filter(job => job.status !== 'deleted');
             
-            if (allJobs.length === 0) {
+            if (activeJobs.length === 0) {
                 adminJobsList.innerHTML = '<p class="text-muted">No jobs posted yet.</p>';
                 return;
             }
 
-            adminJobsList.innerHTML = allJobs.filter(job => job.status !== 'deleted').map(job => {
+            adminJobsList.innerHTML = activeJobs.map(job => {
                 const recruiter = allUsers.find(u => u.id === job.recruiterId);
                 const recruiterName = recruiter ? (recruiter.companyName || recruiter.name) : 'Unknown';
                 
@@ -2000,6 +2338,7 @@
                                 <h6>${job.title}</h6>
                                 <p class="text-muted mb-1">${recruiterName} • ${job.location}</p>
                                 <p class="mb-2">${job.description.substring(0, 100)}...</p>
+                                <small class="text-muted">Posted: ${new Date(job.postedDate).toLocaleDateString()}</small>
                             </div>
                             <div class="admin-actions">
                                 <button class="btn btn-outline-warning btn-sm" onclick="reportJob(${job.id})">
@@ -2130,7 +2469,7 @@
                 const message = {
                     id: Date.now(),
                     fromUserId: currentUser.id,
-                    toUserId: recruiterId,
+                    toUserId: suspendingRecruiter,
                     subject: 'Account Suspended',
                     content: `Your account has been suspended for ${days} days. Reason: ${reason}. Your account will be automatically reactivated on ${suspensionDate.toLocaleDateString()}.`,
                     timestamp: new Date().toISOString(),
